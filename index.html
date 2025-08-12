@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SHORTEST PATH VISUALIZER + TREE TRAVERSAL + CITY ROAD NETWORK</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    /* === Your Existing Styles === */
+    body {
+      font-family: 'Roboto', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 0;
+      overflow-x: hidden;
+      background: url('https://scitechdaily.com/images/AI-Better-Paths-Art-Concept.jpg') repeat center center fixed,
+                  linear-gradient(135deg, #1b2735, #090a0f);
+      background-size: 400px, cover;
+      min-height: 100vh;
+      color: #eee;
+    }
+
+    h1 {
+      margin-top: 20px;
+      color: white;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px #00f0ff;
+      animation: glowPulse 2s infinite alternate;
+    }
+
+    @keyframes glowPulse {
+      from { text-shadow: 0 0 10px #fff, 0 0 20px #00f0ff; }
+      to { text-shadow: 0 0 20px #fff, 0 0 30px #00f0ff; }
+    }
+
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(var(--grid-size), 30px);
+      gap: 3px;
+      margin-top: 20px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 12px;
+      border-radius: 15px;
+      box-shadow: 0px 6px 15px rgba(0,0,0,0.5);
+    }
+
+    .cell {
+      width: 30px;
+      height: 30px;
+      background-color: #15ea83;
+      border-radius: 6px;
+      border: 1px solid rgba(10, 200, 32, 0.1);
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.4);
+      transition: transform 0.15s ease, background-color 0.3s ease;
+    }
+
+    .cell:hover {
+      transform: scale(1.15);
+      background-color: #0aa548;
+      cursor: pointer;
+    }
+
+    .start { background-color: #2b0fb5 !important; }
+    .end { background-color: #F44336 !important; }
+    .wall { background-color: #111 !important; }
+    .visited { background-color: #64b5f6 !important; }
+    .path {
+      background-color: #ffeb3b !important;
+      animation: pathGlow 0.5s ease forwards;
+    }
+
+    @keyframes pathGlow {
+      0% { transform: scale(0.5); background-color: #fff59d; }
+      50% { transform: scale(1.2); background-color: #ffee58; }
+      100% { transform: scale(1); background-color: #ffeb3b; }
+    }
+
+    button {
+      margin: 8px;
+      padding: 10px 18px;
+      cursor: pointer;
+      border: none;
+      background: linear-gradient(135deg, #ff758c, #ff7eb3);
+      color: white;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0px 4px 12px rgba(0,0,0,0.3);
+    }
+
+    /* Tree Visualizer Styles */
+    #treeContainer {
+      margin-top: 50px;
+      padding: 20px;
+      background: rgba(0,0,0,0.4);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    canvas {
+      background:url('https://wallpapercave.com/wp/wp9165337.jpg');
+      background-size: cover;
+      border-radius: 12px;
+    }
+    .buttons {
+      margin-top: 15px;
+    }
+    .buttons button {
+      margin: 5px;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      background: #ff9800;
+      color: white;
+    }
+    .buttons button:hover {
+      background: #e68900;
+    }
+
+    /* === New Styles for City Road Network Visualizer === */
+    #cityNetworkContainer {
+      margin-top: 60px;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.6);
+      border-radius: 15px;
+      width: 90%;
+      max-width: 900px;
+      box-shadow: 0 0 15px #2196f3aa;
+      color: #eee;
+      text-align: center;
+    }
+
+    #cityNetworkContainer input[type="text"] {
+      padding: 8px;
+      border-radius: 5px;
+      border: none;
+      width: 300px;
+      margin: 8px 5px;
+      font-size: 16px;
+      color: #222;
+    }
+
+    #cityNetworkContainer button {
+      padding: 10px 20px;
+      background: #2196f3;
+      border: none;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      margin: 8px 5px;
+      transition: background 0.3s;
+    }
+
+    #cityNetworkContainer button:hover {
+      background: #0b7dda;
+    }
+
+    #graphCanvas {
+      margin-top: 20px;
+      background: rgba(0, 0, 0, 0.8);
+      border-radius: 12px;
+      box-shadow: 0 0 15px #2196f3aa;
+      display: block;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    #cityNetworkContainer p.description {
+      max-width: 600px;
+      margin: 0 auto 15px;
+      font-size: 16px;
+      color: #ccc;
+      line-height: 1.3;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Your existing Shortest Path Visualizer -->
+  <h1>🚀 SHORTEST PATH VISUALIZER</h1>
+  <div>
+    <button onclick="setMode('start')">Set Start</button>
+    <button onclick="setMode('end')">Set End</button>
+    <button onclick="setMode('wall')">Set Walls</button>
+    <button onclick="findPath()">Find Path</button>
+    <button onclick="resetGrid()">Reset</button>
+  </div>
+  <div id="grid"></div>
+
+  <!-- Your existing Binary Tree Visualizer -->
+  <h1>🌳 Binary Tree Traversal Visualizer</h1>
+  <div id="treeContainer">
+    <input type="text" id="nodeValues" placeholder="Enter values (e.g. 1,2,3,4,5)" />
+    <button onclick="buildTree()">Build Tree</button>
+    <canvas id="treeCanvas" width="800" height="400"></canvas>
+    <div class="buttons">
+      <button onclick="startTraversal('inorder')">Inorder</button>
+      <button onclick="startTraversal('preorder')">Preorder</button>
+      <button onclick="startTraversal('postorder')">Postorder</button>
+    </div>
+    <div id="output" style="margin-top: 10px; color: white; font-weight: bold;"></div>
+  </div>
+
+  <!-- New City Road Network Visualizer Section -->
+  <div id="cityNetworkContainer">
+    <h1>🚗 City Road Network Visualizer with Route Finder</h1>
+    <p class="description">
+      Enter roads connecting intersections (nodes) in the format <code>1-2,2-3,3-4</code>.<br />
+      Build your city map and find the shortest path between any two intersections.<br />
+      This simulates GPS route-finding using graph algorithms (BFS here).
+    </p>
+
+    <input id="edgesInput" type="text" placeholder="Enter edges e.g. 1-2,2-3,3-4" />
+    <button onclick="buildGraph()">Build Graph</button>
+    <br />
+    <input id="startNode" type="text" placeholder="Start node e.g. 1" style="width: 120px;" />
+    <input id="endNode" type="text" placeholder="End node e.g. 4" style="width: 120px;" />
+    <button onclick="findShortestPath()">Find Shortest Path</button>
+
+    <canvas id="graphCanvas" width="800" height="450"></canvas>
+  </div>
+
+  <script>
+    /* ================= SHORTEST PATH VISUALIZER ================= */
+    const gridSize = 20;
+    const grid = document.getElementById('grid');
+    let mode = 'wall';
+    let startNode = null;
+    let endNode = null;
+    let cells = [];
+
+    document.documentElement.style.setProperty('--grid-size', gridSize);
+
+    function setMode(newMode) { mode = newMode; }
+
+    function createGrid() {
+      grid.innerHTML = '';
+      cells = [];
+      for (let row = 0; row < gridSize; row++) {
+        const rowCells = [];
+        for (let col = 0; col < gridSize; col++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          cell.dataset.row = row;
+          cell.dataset.col = col;
+          cell.addEventListener('click', () => handleCellClick(cell));
+          grid.appendChild(cell);
+          rowCells.push(cell);
+        }
+        cells.push(rowCells);
+      }
+    }
+
+    function handleCellClick(cell) {
+      if (mode === 'start') {
+        if (startNode) startNode.classList.remove('start');
+        startNode = cell;
+        cell.className = 'cell start';
+      } else if (mode === 'end') {
+        if (endNode) endNode.classList.remove('end');
+        endNode = cell;
+        cell.className = 'cell end';
+      } else if (mode === 'wall') {
+        cell.classList.toggle('wall');
+      }
+    }
+
+    function resetGrid() {
+      createGrid();
+      startNode = null;
+      endNode = null;
+    }
+
+    function findPath() {
+      if (!startNode || !endNode) {
+        alert("Please set start and end points.");
+        return;
+      }
+      const start = { row: parseInt(startNode.dataset.row), col: parseInt(startNode.dataset.col) };
+      const end = { row: parseInt(endNode.dataset.row), col: parseInt(endNode.dataset.col) };
+      bfs(start, end);
+    }
+
+    function bfs(start, end) {
+      const visited = Array.from({ length: gridSize }, () => Array(gridSize).fill(false));
+      const parent = Array.from({ length: gridSize }, () => Array(gridSize).fill(null));
+      const queue = [start];
+      visited[start.row][start.col] = true;
+
+      const directions = [
+        { dr: -1, dc: 0 }, { dr: 1, dc: 0 },
+        { dr: 0, dc: -1 }, { dr: 0, dc: 1 }
+      ];
+
+      function step() {
+        if (queue.length > 0) {
+          const { row, col } = queue.shift();
+          if (row === end.row && col === end.col) {
+            reconstructPath(parent, start, end);
+            return;
+          }
+          for (const { dr, dc } of directions) {
+            const newRow = row + dr, newCol = col + dc;
+            if (newRow >= 0 && newRow < gridSize &&
+                newCol >= 0 && newCol < gridSize &&
+                !visited[newRow][newCol] &&
+                !cells[newRow][newCol].classList.contains('wall')) {
+              
+              visited[newRow][newCol] = true;
+              parent[newRow][newCol] = { row, col };
+              cells[newRow][newCol].classList.add('visited');
+              queue.push({ row: newRow, col: newCol });
+            }
+          }
+          setTimeout(step, 20);
+        } else {
+          alert("No path found!");
+        }
+      }
+      step();
+    }
+
+    function reconstructPath(parent, start, end) {
+      let curr = end;
+      const pathCells = [];
+      while (curr && !(curr.row === start.row && curr.col === start.col)) {
+        const cell = cells[curr.row][curr.col];
+        if (!cell.classList.contains('start') && !cell.classList.contains('end')) {
+          pathCells.push(cell);
+        }
+        curr = parent[curr.row][curr.col];
+      }
+      pathCells.reverse().forEach((cell, i) => {
+        setTimeout(() => {
+          cell.classList.remove('visited');
+          cell.classList.add('path');
+        }, i * 50);
+      });
+    }
+
+    createGrid();
+
+    /* ================= TREE VISUALIZER ================= */
+    class Node {
+      constructor(value, x, y) {
+        this.value = value;
+        this.left = null;
+        this.right = null;
+        this.x = x;
+        this.y = y;
+      }
+    }
+
+    let root = null;
+    let ctx = document.getElementById("treeCanvas").getContext("2d");
+
+    function buildTree() {
+      let raw = document.getElementById("nodeValues").value.trim();
+      let values = raw.includes(",") ? raw.split(",") : raw.split("");
+      values = values.map(v => parseInt(v)).filter(v => !isNaN(v));
+      
+      if (values.length === 0) {
+        alert("Please enter some values!");
+        return;
+      }
+
+      let nodes = values.map(v => new Node(v, 0, 0));
+
+      for (let i = 0; i < nodes.length; i++) {
+        if (2 * i + 1 < nodes.length) nodes[i].left = nodes[2 * i + 1];
+        if (2 * i + 2 < nodes.length) nodes[i].right = nodes[2 * i + 2];
+      }
+
+      root = nodes[0];
+      positionTree(root, 400, 50, 150);
+      drawTree(root);
+    }
+
+    function positionTree(node, x, y, offset) {
+      if (!node) return;
+      node.x = x;
+      node.y = y;
+      positionTree(node.left, x - offset, y + 100, offset / 2);
+      positionTree(node.right, x + offset, y + 100, offset / 2);
+    }
+
+    function drawTree(node) {
+      ctx.clearRect(0, 0, 800, 400);
+      if (!node) return;
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2;
+      drawEdges(node);
+      drawNodes(node);
+    }
+
+    function drawEdges(node) {
+      if (!node) return;
+      if (node.left) {
+        ctx.beginPath();
+        ctx.moveTo(node.x, node.y);
+        ctx.lineTo(node.left.x, node.left.y);
+        ctx.stroke();
+      }
+      if (node.right) {
+        ctx.beginPath();
+        ctx.moveTo(node.x, node.y);
+        ctx.lineTo(node.right.x, node.right.y);
+        ctx.stroke();
+      }
+      drawEdges(node.left);
+      drawEdges(node.right);
+    }
+
+    function drawNodes(node) {
+      if (!node) return;
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, 20, 0, Math.PI * 2);
+      ctx.fillStyle = "#2196F3";
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.font = "16px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(node.value, node.x, node.y);
+      drawNodes(node.left);
+      drawNodes(node.right);
+    }
+
+    function highlightNode(node, color) {
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, 20, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.font = "16px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(node.value, node.x, node.y);
+    }
+
+    function inorder(node, arr) { if (!node) return; inorder(node.left, arr); arr.push(node); inorder(node.right, arr); }
+    function preorder(node, arr) { if (!node) return; arr.push(node); preorder(node.left, arr); preorder(node.right, arr); }
+    function postorder(node, arr) { if (!node) return; postorder(node.left, arr); postorder(node.right, arr); arr.push(node); }
+
+    function startTraversal(type) {
+      if (!root) {
+        alert("Please build a tree first!");
+        return;
+      }
+      ctx.clearRect(0, 0, 800, 400);
+      drawTree(root);
+
+      let order = [];
+      if (type === "inorder") inorder(root, order);
+      else if (type === "preorder") preorder(root, order);
+      else postorder(root, order);
+
+      document.getElementById("output").innerText = `${type.toUpperCase()}: ${order.map(n => n.value).join(", ")}`;
+
+      let i = 0;
+      function step() {
+        if (i >= order.length) return;
+        highlightNode(order[i], "#ff5722");
+        i++;
+        setTimeout(step, 800);
+      }
+      step();
+    }
+
+    /* ================= CITY ROAD NETWORK VISUALIZER ================= */
+    const canvas = document.getElementById('graphCanvas');
+    const ctxGraph = canvas.getContext('2d');
+
+    let graph = {};
+    let nodes = [];
+
+    function buildGraph() {
+      const edgesText = document.getElementById('edgesInput').value.trim();
+      if (!edgesText) {
+        alert('Please enter edges.');
+        return;
+      }
+
+      graph = {};
+      nodes = new Set();
+
+      // Parse edges like "1-2,2-3,3-4"
+      const edges = edgesText.split(',');
+      for (const edge of edges) {
+        const [a, b] = edge.trim().split('-');
+        if (!a || !b) {
+          alert('Invalid edge format. Use x-y');
+          return;
+        }
+
+        if (!graph[a]) graph[a] = [];
+        if (!graph[b]) graph[b] = [];
+        graph[a].push(b);
+        graph[b].push(a);  // Undirected graph
+
+        nodes.add(a);
+        nodes.add(b);
+      }
+
+      nodes = Array.from(nodes);
+      positionNodes();
+      drawGraph();
+    }
+
+    let nodePositions = {};
+    function positionNodes() {
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+      const radius = Math.min(centerX, centerY) - 80;
+      const angleStep = (2 * Math.PI) / nodes.length;
+
+      nodePositions = {};
+      nodes.forEach((node, index) => {
+        const angle = angleStep * index - Math.PI / 2;
+        nodePositions[node] = {
+          x: centerX + radius * Math.cos(angle),
+          y: centerY + radius * Math.sin(angle)
+        };
+      });
+    }
+
+    function drawGraph(path=[]) {
+      ctxGraph.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw edges
+      ctxGraph.strokeStyle = '#555';
+      ctxGraph.lineWidth = 3;
+      for (let node in graph) {
+        graph[node].forEach(neighbor => {
+          if (node < neighbor) {  // Draw each edge once
+            ctxGraph.beginPath();
+            ctxGraph.moveTo(nodePositions[node].x, nodePositions[node].y);
+            ctxGraph.lineTo(nodePositions[neighbor].x, nodePositions[neighbor].y);
+            ctxGraph.stroke();
+          }
+        });
+      }
+
+      // Highlight path edges
+      if (path.length > 1) {
+        ctxGraph.strokeStyle = '#ffeb3b';
+        ctxGraph.lineWidth = 5;
+        for (let i = 0; i < path.length - 1; i++) {
+          ctxGraph.beginPath();
+          ctxGraph.moveTo(nodePositions[path[i]].x, nodePositions[path[i]].y);
+          ctxGraph.lineTo(nodePositions[path[i + 1]].x, nodePositions[path[i + 1]].y);
+          ctxGraph.stroke();
+        }
+      }
+
+      // Draw nodes
+      nodes.forEach(node => {
+        ctxGraph.beginPath();
+        ctxGraph.fillStyle = path.includes(node) ? '#ff5722' : '#4caf50';
+        ctxGraph.strokeStyle = '#fff';
+        ctxGraph.lineWidth = 3;
+        ctxGraph.arc(nodePositions[node].x, nodePositions[node].y, 20, 0, 2 * Math.PI);
+        ctxGraph.fill();
+        ctxGraph.stroke();
+
+        ctxGraph.fillStyle = '#fff';
+        ctxGraph.font = '18px Arial';
+        ctxGraph.textAlign = 'center';
+        ctxGraph.textBaseline = 'middle';
+        ctxGraph.fillText(node, nodePositions[node].x, nodePositions[node].y);
+      });
+    }
+
+    function findShortestPath() {
+      const start = document.getElementById('startNode').value.trim();
+      const end = document.getElementById('endNode').value.trim();
+
+      if (!start || !end) {
+        alert('Please enter both start and end nodes.');
+        return;
+      }
+      if (!graph[start] || !graph[end]) {
+        alert('Start or end node does not exist in the graph.');
+        return;
+      }
+
+      let queue = [start];
+      let visited = new Set([start]);
+      let parent = {};
+
+      while (queue.length > 0) {
+        let current = queue.shift();
+        if (current === end) break;
+        for (let neighbor of graph[current]) {
+          if (!visited.has(neighbor)) {
+            visited.add(neighbor);
+            parent[neighbor] = current;
+            queue.push(neighbor);
+          }
+        }
+      }
+
+      if (!visited.has(end)) {
+        alert('No path found between the nodes.');
+        drawGraph();
+        return;
+      }
+
+      // Reconstruct path
+      let path = [];
+      for (let curr = end; curr !== undefined; curr = parent[curr]) {
+        path.push(curr);
+      }
+      path.reverse();
+
+      drawGraph(path);
+      alert('Shortest path: ' + path.join(' → '));
+    }
+  </script>
+</body>
+</html>
